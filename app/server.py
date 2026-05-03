@@ -381,8 +381,8 @@ class ReadingAppHandler(SimpleHTTPRequestHandler):
 
 def main() -> None:
     port = int(os.environ.get("PORT", DEFAULT_PORT))
-    server = ReusableThreadingHTTPServer(("127.0.0.1", port), ReadingAppHandler)
-    print(f"Reading app running at http://127.0.0.1:{port}")
+    server = ReusableThreadingHTTPServer(("0.0.0.0", port), ReadingAppHandler)
+    print(f"Reading app running at http://0.0.0.0:{port}")
     server.serve_forever()
 
 
