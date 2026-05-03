@@ -15,6 +15,41 @@ class FakeLLMClient:
     def chat_json(self, messages, *, temperature=0.35, max_tokens=700):
         self.calls += 1
         prompt = json.loads(messages[-1]["content"])
+        if prompt["task"] == "生成某个等级的英语阅读词汇测评题库":
+            level = prompt["targetAbilityLevel"]
+            return {
+                "questions": [
+                    {
+                        "word": f"{level.lower()}-word-{index + 1}",
+                        "abilityLevel": level,
+                        "difficultyScore": ABILITY_LEVEL_SCORES[level],
+                        "difficultyLabel": f"{level}难度",
+                        "difficultyReason": "fake difficulty analysis",
+                        "answer": f"{level}答案",
+                        "options": [f"{level}答案", f"{level}干扰1", f"{level}干扰2", f"{level}干扰3", f"{level}干扰4"],
+                    }
+                    for index in range(prompt["questionsPerAbilityLevel"])
+                ]
+            }
+
+        if prompt["task"] == "生成完整的英语阅读词汇测评题库":
+            questions = []
+            for level_config in prompt["abilityScale"]:
+                level = level_config["level"]
+                for index in range(prompt["questionsPerAbilityLevel"]):
+                    questions.append(
+                        {
+                            "word": f"{level.lower()}-word-{index + 1}",
+                            "abilityLevel": level,
+                            "difficultyScore": ABILITY_LEVEL_SCORES[level],
+                            "difficultyLabel": f"{level}难度",
+                            "difficultyReason": "fake difficulty analysis",
+                            "answer": f"{level}答案",
+                            "options": [f"{level}答案", f"{level}干扰1", f"{level}干扰2", f"{level}干扰3", f"{level}干扰4"],
+                        }
+                    )
+            return {"questions": questions}
+
         level = prompt["targetAbilityLevel"]
         return {
             "word": f"{level.lower()}-word-{self.calls}",
@@ -65,6 +100,7 @@ class PlacementTestServiceTests(unittest.TestCase):
         payload = service.start_session()
 
         self.assertEqual(payload["question"]["word"], "l1-word-1")
+        self.assertEqual(payload["bankQuestionCount"], 120)
         next_payload = service.answer(
             session_id=payload["sessionId"],
             question_id=payload["question"]["id"],
@@ -72,7 +108,7 @@ class PlacementTestServiceTests(unittest.TestCase):
         )
 
         self.assertFalse(next_payload["done"])
-        self.assertEqual(next_payload["question"]["word"], "l2-word-2")
+        self.assertEqual(next_payload["question"]["word"], "l2-word-1")
 
     def test_adaptive_all_correct_reaches_college_reading_level(self) -> None:
         service = PlacementTestService(self.questions, llm_client=FakeLLMClient(), max_adaptive_questions=12)

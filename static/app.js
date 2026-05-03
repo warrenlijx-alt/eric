@@ -60,6 +60,8 @@ const elements = {
   moduleSubtitle: document.getElementById("module-subtitle"),
   moduleContent: document.getElementById("module-content"),
   placementLoadingModal: document.getElementById("placement-loading-modal"),
+  placementLoadingTitle: document.getElementById("placement-loading-title"),
+  placementLoadingMessage: document.getElementById("placement-loading-message"),
   articleGenerationModal: document.getElementById("article-generation-modal"),
   articleGenerationTitle: document.getElementById("article-generation-title"),
   articleGenerationMessage: document.getElementById("article-generation-message"),
@@ -515,6 +517,10 @@ async function startPlacementTest() {
   resetPlacementTest();
   showScreen("test");
   renderTestLoading();
+  showPlacementLoadingModal({
+    title: "正在准备单词数据",
+    message: "系统正在一次性生成全部等级词汇和选项，完成后即可连续作答。",
+  });
 
   try {
     const response = await fetch("/api/placement-test/start", {
@@ -530,8 +536,10 @@ async function startPlacementTest() {
     state.placementTotal = payload.total || 0;
     state.currentQuestionIndex = Math.max(0, (payload.current || 1) - 1);
     state.currentPlacementQuestion = payload.question || null;
+    hidePlacementLoadingModal();
     renderTestQuestion();
   } catch (error) {
+    hidePlacementLoadingModal();
     renderTestError("暂时无法生成测试题，请稍后再试。");
   }
 }
@@ -549,10 +557,10 @@ function resetPlacementTest() {
 
 function renderTestLoading() {
   elements.testOptions.setAttribute("aria-busy", "true");
-  elements.testCounter.textContent = "生成中";
+  elements.testCounter.textContent = "准备中";
   elements.testProgressBar.style.width = "0%";
-  elements.testWord.textContent = "Loading";
-  elements.testOptions.innerHTML = '<div class="empty-state">正在生成动态测试题…</div>';
+  elements.testWord.textContent = "Preparing";
+  elements.testOptions.innerHTML = '<div class="empty-state">正在准备单词数据…</div>';
 }
 
 function renderTestError(message) {
@@ -670,14 +678,15 @@ function renderAnswerWaiting(selectedOption) {
     button.disabled = true;
     button.classList.toggle("is-pending", option === selectedOption);
   }
-
-  showPlacementLoadingModal();
 }
 
-function showPlacementLoadingModal() {
+function showPlacementLoadingModal(options = {}) {
   if (!elements.placementLoadingModal) {
     return;
   }
+
+  elements.placementLoadingTitle.textContent = options.title || "正在准备单词数据";
+  elements.placementLoadingMessage.textContent = options.message || "系统正在准备本次测试所需的词汇和选项。";
 
   if (elements.placementLoadingModal.parentElement !== document.body) {
     document.body.appendChild(elements.placementLoadingModal);

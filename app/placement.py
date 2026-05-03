@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 import hashlib
 import json
+import os
 from pathlib import Path
 import time
 from typing import Any
@@ -18,6 +20,9 @@ except ImportError:
 
 MAX_PLACEMENT_QUESTIONS = 20
 MAX_ADAPTIVE_PLACEMENT_QUESTIONS = 12
+PREGENERATED_QUESTIONS_PER_LEVEL = 10
+DEFAULT_PLACEMENT_BANK_WORKERS = 4
+DEFAULT_PLACEMENT_LEVEL_BANK_MAX_TOKENS = 2400
 PLACEMENT_SESSION_TTL_SECONDS = 30 * 60
 LEVEL_POINTS = {level: index + 1 for index, level in enumerate(LEVELS)}
 LEVEL_INDEX = {level: index for index, level in enumerate(LEVELS)}
@@ -135,6 +140,13 @@ def _stable_index(value: str, size: int) -> int:
     return digest[0] % size
 
 
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, str(default)))
+    except ValueError:
+        return default
+
+
 @dataclass(frozen=True)
 class PlacementQuestion:
     id: str
@@ -183,6 +195,7 @@ class PlacementAnswerRecord:
 class PlacementSession:
     id: str
     current_question: PlacementQuestion
+    question_bank: dict[str, list[PlacementQuestion]]
     history: list[PlacementAnswerRecord]
     target_level_index: int
     created_at: float
@@ -211,7 +224,8 @@ class PlacementTestService:
         self._questions = questions
         self._question_by_id = {question.id: question for question in questions}
         self._sessions: dict[str, PlacementSession] = {}
-        self._llm_client = llm_client or ClawkeyClient()
+        placement_timeout = float(os.environ.get("PLACEMENT_TEST_TIMEOUT", "90"))
+        self._llm_client = llm_client or ClawkeyClient(timeout=placement_timeout)
         self._max_adaptive_questions = max(4, min(max_adaptive_questions, MAX_PLACEMENT_QUESTIONS))
 
     def provider_metadata(self) -> dict[str, Any]:
@@ -222,9 +236,9 @@ class PlacementTestService:
             "model": self._llm_client.model,
             "baseUrl": self._llm_client.base_url,
             "message": (
-                f"Clawkey API key 已配置，单词测试会由 {self._llm_client.model} 按美国小学高年级到大学阅读水平动态生成。"
+                f"Clawkey API key 已配置，开始测试时会由 {self._llm_client.model} 一次性准备全部等级词库。"
                 if api_key_ready
-                else "未配置 Clawkey API key，当前使用本地题库模拟美国小学高年级到大学阅读水平自适应测试。"
+                else "未配置 Clawkey API key，当前使用本地题库提前准备自适应测试词库。"
             ),
         }
 
@@ -233,6 +247,7 @@ class PlacementTestService:
             "total": len(self._questions),
             "adaptiveTotal": self._max_adaptive_questions,
             "adaptive": True,
+            "questionsPerLevel": PREGENERATED_QUESTIONS_PER_LEVEL,
             "abilityLevels": [
                 {
                     "value": level,
@@ -249,8 +264,10 @@ class PlacementTestService:
 
         session_id = uuid.uuid4().hex
         now = time.time()
-        question = self._generate_question(
+        question_bank = self._prepare_question_bank(session_id=session_id)
+        question = self._select_question_from_bank(
             session_id=session_id,
+            question_bank=question_bank,
             history=[],
             target_level_index=0,
             position=1,
@@ -258,6 +275,7 @@ class PlacementTestService:
         session = PlacementSession(
             id=session_id,
             current_question=question,
+            question_bank=question_bank,
             history=[],
             target_level_index=0,
             created_at=now,
@@ -304,8 +322,9 @@ class PlacementTestService:
 
         current_level_index = ABILITY_LEVEL_INDEX.get(question.level, session.target_level_index)
         session.target_level_index = self._next_target_level_index(current_level_index, correct)
-        session.current_question = self._generate_question(
+        session.current_question = self._select_question_from_bank(
             session_id=session.id,
+            question_bank=session.question_bank,
             history=session.history,
             target_level_index=session.target_level_index,
             position=len(session.history) + 1,
@@ -356,6 +375,9 @@ class PlacementTestService:
             "current": len(session.history) + 1,
             "total": self._max_adaptive_questions,
             "mode": self.provider_metadata()["mode"],
+            "bankReady": True,
+            "questionsPerLevel": PREGENERATED_QUESTIONS_PER_LEVEL,
+            "bankQuestionCount": sum(len(questions) for questions in session.question_bank.values()),
             "question": session.current_question.to_public(),
         }
 
@@ -363,6 +385,264 @@ class PlacementTestService:
         if correct:
             return min(current_level_index + 1, len(ABILITY_LEVELS) - 1)
         return max(current_level_index - 1, 0)
+
+    def _prepare_question_bank(self, session_id: str) -> dict[str, list[PlacementQuestion]]:
+        if self._llm_client.is_configured:
+            try:
+                return self._generate_llm_question_bank(session_id=session_id)
+            except (LLMClientError, ValueError):
+                pass
+
+        return self._generate_local_question_bank(session_id=session_id)
+
+    def _generate_llm_question_bank(self, session_id: str) -> dict[str, list[PlacementQuestion]]:
+        raw_questions: list[dict[str, Any]] = []
+        configured_workers = _env_int("PLACEMENT_BANK_WORKERS", DEFAULT_PLACEMENT_BANK_WORKERS)
+        max_workers = max(1, min(configured_workers, len(ABILITY_LEVELS)))
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            future_by_level = {
+                executor.submit(self._generate_llm_level_questions, level): level
+                for level in ABILITY_LEVELS
+            }
+            for future in as_completed(future_by_level):
+                try:
+                    raw_questions.extend(future.result())
+                except (LLMClientError, ValueError):
+                    continue
+
+        return self._normalize_llm_question_bank(
+            payload={"questions": raw_questions},
+            session_id=session_id,
+        )
+
+    def _generate_llm_level_questions(self, level: str) -> list[dict[str, Any]]:
+        system_prompt = (
+            "你是一个严谨的美国英语阅读词汇测评题库生成器。"
+            "只返回一个 JSON 对象，不要 Markdown，不要解释。"
+            "JSON 字段必须包含 questions。questions 必须是数组。"
+            "每道题字段必须是 word, abilityLevel, difficultyScore, difficultyLabel, difficultyReason, answer, options。"
+            "options 必须是 5 个互不重复的中文释义，并且包含 answer。"
+        )
+        user_prompt = json.dumps(
+            {
+                "task": "生成某个等级的英语阅读词汇测评题库",
+                "targetAbilityLevel": level,
+                "targetAbilityLabel": ABILITY_LEVEL_LABELS[level],
+                "targetTypicalDifficultyScore": ABILITY_LEVEL_SCORES[level],
+                "targetDescription": ABILITY_LEVEL_DESCRIPTIONS[level],
+                "questionsPerAbilityLevel": PREGENERATED_QUESTIONS_PER_LEVEL,
+                "rules": [
+                    f"只为 {level} 生成 {PREGENERATED_QUESTIONS_PER_LEVEL} 道题。",
+                    f"每道题 abilityLevel 必须是 {level}。",
+                    "每个 word 必须是英文单词或常见短语，本等级内不要重复 word。",
+                    "answer 使用简洁中文释义。",
+                    "干扰项要和答案词性接近，不能用明显荒唐的选项。",
+                    "请以美国本土学生年级阅读能力估计 difficultyScore，不要用 ESL 初学者词表作为起点。",
+                    "L1/L2 也不要出 apple、water、family、school 这类过低词；应是美国小学高年级阅读中有区分度的词。",
+                    "L10-L12 应是普通美国大学生会在通识课教材、长篇评论、社会科学/人文/自然科学入门论文中遇到的词。",
+                    "L10-L12 不要使用研究生专业术语、医学/法律极专业术语、冷僻古词、专有名词或拼写变体。",
+                    "返回格式必须是 {\"questions\": [...]}，不要按等级嵌套。",
+                ],
+                "jsonExampleItem": {
+                    "word": "contingent",
+                    "abilityLevel": "L12",
+                    "difficultyScore": 96,
+                    "difficultyLabel": "美国大学成熟阅读",
+                    "difficultyReason": "大学通识阅读和学术论述中常见，含义依赖条件关系，非中学基础词。",
+                    "answer": "取决于特定条件的",
+                    "options": ["取决于特定条件的", "完全无关的", "过于仓促的", "容易腐烂的", "公开可见的"],
+                },
+            },
+            ensure_ascii=False,
+        )
+        payload = self._llm_client.chat_json(
+            [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            temperature=0.28,
+            max_tokens=_env_int("PLACEMENT_LEVEL_BANK_MAX_TOKENS", DEFAULT_PLACEMENT_LEVEL_BANK_MAX_TOKENS),
+        )
+        raw_questions = payload.get("questions") or []
+        if not isinstance(raw_questions, list):
+            raise ValueError("LLM level bank did not contain questions.")
+
+        normalized = []
+        for raw_question in raw_questions[:PREGENERATED_QUESTIONS_PER_LEVEL]:
+            if not isinstance(raw_question, dict):
+                continue
+            raw_question = dict(raw_question)
+            raw_question["abilityLevel"] = raw_question.get("abilityLevel") or level
+            normalized.append(raw_question)
+        return normalized
+
+    def _normalize_llm_question_bank(self, payload: dict[str, Any], session_id: str) -> dict[str, list[PlacementQuestion]]:
+        raw_questions = payload.get("questions") or []
+        if not isinstance(raw_questions, list):
+            raw_questions = []
+
+        bank: dict[str, list[PlacementQuestion]] = {level: [] for level in ABILITY_LEVELS}
+        used_words: set[str] = set()
+
+        for raw_question in raw_questions:
+            if not isinstance(raw_question, dict):
+                continue
+
+            level = str(raw_question.get("abilityLevel") or raw_question.get("level") or "").strip().upper()
+            if level not in bank or len(bank[level]) >= PREGENERATED_QUESTIONS_PER_LEVEL:
+                continue
+
+            question = self._normalize_bank_question(
+                payload=raw_question,
+                session_id=session_id,
+                level=level,
+                index=len(bank[level]) + 1,
+                used_words=used_words,
+            )
+            if not question:
+                continue
+
+            bank[level].append(question)
+            used_words.add(question.word.lower())
+
+        fallback_bank = self._generate_local_question_bank(session_id=session_id)
+        for level in ABILITY_LEVELS:
+            while len(bank[level]) < PREGENERATED_QUESTIONS_PER_LEVEL:
+                fallback_index = len(bank[level]) % len(fallback_bank[level])
+                fallback_question = fallback_bank[level][fallback_index]
+                fallback_seed = f"{fallback_question.word}:{len(bank[level])}"
+                bank[level].append(
+                    PlacementQuestion(
+                        id=f"bank-{session_id[:8]}-{level.lower()}-{len(bank[level]) + 1}-{_stable_digest(fallback_seed)[:8]}",
+                        word=fallback_question.word,
+                        level=level,
+                        answer=fallback_question.answer,
+                        options=list(fallback_question.options),
+                        difficulty_score=ABILITY_LEVEL_SCORES[level],
+                        difficulty_label=ABILITY_LEVEL_LABELS[level],
+                        difficulty_reason=ABILITY_LEVEL_DESCRIPTIONS[level],
+                    )
+                )
+
+        return bank
+
+    def _normalize_bank_question(
+        self,
+        *,
+        payload: dict[str, Any],
+        session_id: str,
+        level: str,
+        index: int,
+        used_words: set[str],
+    ) -> PlacementQuestion | None:
+        word = self._clean_text(payload.get("word"), max_length=48)
+        answer = self._clean_text(payload.get("answer"), max_length=32)
+        if not word or not answer or word.lower() in used_words:
+            return None
+
+        difficulty_score = self._normalize_difficulty_score(payload.get("difficultyScore"), level)
+        score_level = self._ability_level_from_score(difficulty_score)
+        if abs(ABILITY_LEVEL_INDEX[score_level] - ABILITY_LEVEL_INDEX[level]) > 1:
+            difficulty_score = ABILITY_LEVEL_SCORES[level]
+
+        difficulty_label = self._clean_text(
+            payload.get("difficultyLabel") or ABILITY_LEVEL_LABELS[level].split(" · ", 1)[-1],
+            max_length=32,
+        )
+        difficulty_reason = self._clean_text(payload.get("difficultyReason"), max_length=120)
+
+        raw_options = payload.get("options") or []
+        options = self._unique_options(raw_options if isinstance(raw_options, list) else [])
+        if answer not in options:
+            options.insert(0, answer)
+
+        while len(options) < 5:
+            filler = self._fallback_option(answer, options)
+            if filler not in options:
+                options.append(filler)
+
+        return PlacementQuestion(
+            id=f"bank-{session_id[:8]}-{level.lower()}-{index}-{_stable_digest(word)[:8]}",
+            word=word,
+            level=level,
+            answer=answer,
+            options=options[:5],
+            difficulty_score=difficulty_score,
+            difficulty_label=difficulty_label,
+            difficulty_reason=difficulty_reason,
+        )
+
+    def _generate_local_question_bank(self, session_id: str) -> dict[str, list[PlacementQuestion]]:
+        bank: dict[str, list[PlacementQuestion]] = {level: [] for level in ABILITY_LEVELS}
+
+        for level in ABILITY_LEVELS:
+            reading_level = ABILITY_TO_READING_LEVEL[level]
+            candidates = [question for question in self._questions if question.level == reading_level]
+            if not candidates:
+                target_index = LEVEL_INDEX[reading_level]
+                candidates = [
+                    question
+                    for question in self._questions
+                    if abs(LEVEL_INDEX[question.level] - target_index) <= 1
+                ]
+            candidates = candidates or self._questions
+            ordered_candidates = sorted(
+                candidates,
+                key=lambda question: _stable_digest(f"{session_id}:{level}:{question.id}"),
+            )
+
+            while len(bank[level]) < PREGENERATED_QUESTIONS_PER_LEVEL:
+                source = ordered_candidates[len(bank[level]) % len(ordered_candidates)]
+                bank[level].append(
+                    PlacementQuestion(
+                        id=f"local-bank-{session_id[:8]}-{level.lower()}-{len(bank[level]) + 1}-{source.id}",
+                        word=source.word,
+                        level=level,
+                        answer=source.answer,
+                        options=list(source.options),
+                        difficulty_score=ABILITY_LEVEL_SCORES[level],
+                        difficulty_label=ABILITY_LEVEL_LABELS[level],
+                        difficulty_reason=ABILITY_LEVEL_DESCRIPTIONS[level],
+                    )
+                )
+
+        return bank
+
+    def _select_question_from_bank(
+        self,
+        *,
+        session_id: str,
+        question_bank: dict[str, list[PlacementQuestion]],
+        history: list[PlacementAnswerRecord],
+        target_level_index: int,
+        position: int,
+    ) -> PlacementQuestion:
+        target_level = ABILITY_LEVELS[target_level_index]
+        used_question_ids = {record.id for record in history}
+        used_words = {record.word.lower() for record in history}
+        candidates = [
+            question
+            for question in question_bank.get(target_level, [])
+            if question.id not in used_question_ids and question.word.lower() not in used_words
+        ]
+        if not candidates:
+            candidates = [
+                question
+                for questions in question_bank.values()
+                for question in questions
+                if question.id not in used_question_ids and question.word.lower() not in used_words
+            ]
+        if not candidates:
+            candidates = [question for questions in question_bank.values() for question in questions]
+        if not candidates:
+            return self._generate_local_question(
+                session_id=session_id,
+                history=history,
+                target_level=target_level,
+                position=position,
+            )
+
+        return candidates[0]
 
     def _generate_question(
         self,
