@@ -1,0 +1,128 @@
+[
+  {
+    "id": "q01",
+    "word": "apple",
+    "level": "A1",
+    "answer": "苹果",
+    "options": ["苹果", "火车", "医生", "窗户", "雨伞"]
+  },
+  {
+    "id": "q02",
+    "word": "family",
+    "level": "A1",
+    "answer": "家人",
+    "options": ["家人", "城市", "问题", "节日", "地图"]
+  },
+  {
+    "id": "q03",
+    "word": "water",
+    "level": "A1",
+    "answer": "水",
+    "options": ["水", "音乐", "衣服", "机场", "书店"]
+  },
+  {
+    "id": "q04",
+    "word": "borrow",
+    "level": "A2",
+    "answer": "借入",
+    "options": ["借入", "庆祝", "打扫", "比较", "忘记"]
+  },
+  {
+    "id": "q05",
+    "word": "arrive",
+    "level": "A2",
+    "answer": "到达",
+    "options": ["到达", "修理", "决定", "邀请", "解释"]
+  },
+  {
+    "id": "q06",
+    "word": "healthy",
+    "level": "A2",
+    "answer": "健康的",
+    "options": ["健康的", "吵闹的", "昂贵的", "危险的", "孤独的"]
+  },
+  {
+    "id": "q07",
+    "word": "improve",
+    "level": "B1",
+    "answer": "改善",
+    "options": ["改善", "推迟", "隐藏", "测量", "取消"]
+  },
+  {
+    "id": "q08",
+    "word": "support",
+    "level": "B1",
+    "answer": "支持",
+    "options": ["支持", "怀疑", "浪费", "打印", "租借"]
+  },
+  {
+    "id": "q09",
+    "word": "available",
+    "level": "B1",
+    "answer": "可获得的",
+    "options": ["可获得的", "易碎的", "私人的", "无聊的", "潮湿的"]
+  },
+  {
+    "id": "q10",
+    "word": "efficient",
+    "level": "B2",
+    "answer": "高效的",
+    "options": ["高效的", "随意的", "透明的", "严格的", "临时的"]
+  },
+  {
+    "id": "q11",
+    "word": "interpret",
+    "level": "B2",
+    "answer": "解释",
+    "options": ["解释", "预测", "拒绝", "交换", "提醒"]
+  },
+  {
+    "id": "q12",
+    "word": "sustainable",
+    "level": "B2",
+    "answer": "可持续的",
+    "options": ["可持续的", "可笑的", "可触摸的", "可替代的", "可移动的"]
+  },
+  {
+    "id": "q13",
+    "word": "ambiguous",
+    "level": "C1",
+    "answer": "含糊的",
+    "options": ["含糊的", "仁慈的", "荒凉的", "精确的", "猛烈的"]
+  },
+  {
+    "id": "q14",
+    "word": "subtle",
+    "level": "C1",
+    "answer": "微妙的",
+    "options": ["微妙的", "笨重的", "短暂的", "合法的", "贫瘠的"]
+  },
+  {
+    "id": "q15",
+    "word": "inevitable",
+    "level": "C1",
+    "answer": "不可避免的",
+    "options": ["不可避免的", "不可信的", "不可见的", "不稳定的", "不完整的"]
+  },
+  {
+    "id": "q16",
+    "word": "meticulous",
+    "level": "C2",
+    "answer": "一丝不苟的",
+    "options": ["一丝不苟的", "犹豫不决的", "过分自信的", "容易受骗的", "难以捉摸的"]
+  },
+  {
+    "id": "q17",
+    "word": "ubiquitous",
+    "level": "C2",
+    "answer": "无处不在的",
+    "options": ["无处不在的", "转瞬即逝的", "值得怀疑的", "自相矛盾的", "不可调和的"]
+  },
+  {
+    "id": "q18",
+    "word": "scrutinize",
+    "level": "C2",
+    "answer": "仔细审查",
+    "options": ["仔细审查", "草率接受", "公开赞扬", "秘密隐藏", "快速移动"]
+  }
+]

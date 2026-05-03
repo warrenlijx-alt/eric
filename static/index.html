@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>分级阅读</title>
+    <link rel="stylesheet" href="/styles.css?v=20260503-modal-center" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="screen intro-screen is-active" id="intro-screen" data-screen="intro">
+        <div class="intro-layout">
+          <div class="intro-copy">
+            <p class="kicker">Graded Reading</p>
+            <h1>分级阅读</h1>
+            <p class="intro-text">先用单词测试判断当前水平，再按兴趣实时生成英文文章。</p>
+            <button class="primary-action" id="start-button" type="button" disabled>开始阅读</button>
+          </div>
+          <div class="intro-preview" aria-hidden="true">
+            <div class="preview-line short"></div>
+            <div class="preview-line"></div>
+            <div class="preview-line medium"></div>
+            <div class="preview-word">R1</div>
+          </div>
+        </div>
+        <p class="provider-note" id="provider-status">正在连接推荐服务…</p>
+      </section>
+
+      <section class="screen flow-screen" id="test-screen" data-screen="test">
+        <nav class="flow-nav">
+          <button class="ghost-button" data-action="back" type="button">返回</button>
+          <div class="steps" aria-label="阅读流程">
+            <span class="step-dot is-active"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
+          </div>
+        </nav>
+        <div class="screen-content test-content">
+          <div class="test-head">
+            <div>
+              <p class="kicker">01 / Vocabulary Test</p>
+              <h2>单词测试</h2>
+            </div>
+            <div class="test-counter" id="test-counter">0 / 0</div>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <span id="test-progress-bar"></span>
+          </div>
+          <section class="word-panel">
+            <p>选择这个单词的中文意思</p>
+            <h3 id="test-word">Loading</h3>
+          </section>
+          <div class="answer-grid" id="test-options"></div>
+        </div>
+      </section>
+
+      <section class="screen flow-screen" id="level-screen" data-screen="level">
+        <nav class="flow-nav">
+          <button class="ghost-button" data-action="back" type="button">返回</button>
+          <div class="steps" aria-label="阅读流程">
+            <span class="step-dot is-done"></span>
+            <span class="step-dot is-active"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
+          </div>
+        </nav>
+        <div class="screen-content narrow">
+          <p class="kicker">02 / Level</p>
+          <h2>选择阅读难度</h2>
+          <section class="result-panel" id="placement-result">
+            <div class="result-main">
+              <div>
+                <p class="result-label">测试结果</p>
+                <strong id="placement-level">等待测试</strong>
+              </div>
+              <span class="score-pill" id="placement-score"></span>
+            </div>
+            <p id="placement-message">完成单词测试后，这里会显示自动分级结果。</p>
+            <button class="ghost-button compact" id="retest-button" type="button">重新测试</button>
+          </section>
+          <div class="level-grid" id="level-grid"></div>
+          <button class="primary-action" id="level-next-button" type="button">下一步</button>
+        </div>
+      </section>
+
+      <section class="screen flow-screen" id="topic-screen" data-screen="topic">
+        <nav class="flow-nav">
+          <button class="ghost-button" data-action="back" type="button">返回</button>
+          <div class="steps" aria-label="阅读流程">
+            <span class="step-dot is-done"></span>
+            <span class="step-dot is-done"></span>
+            <span class="step-dot is-active"></span>
+            <span class="step-dot"></span>
+            <span class="step-dot"></span>
+          </div>
+        </nav>
+        <div class="screen-content narrow">
+          <p class="kicker">03 / Topic</p>
+          <h2>选择兴趣主题</h2>
+          <div class="topic-grid" id="topic-grid"></div>
+          <button class="primary-action" id="topic-next-button" type="button">生成文章</button>
+        </div>
+      </section>
+
+      <section class="screen flow-screen" id="recommendation-screen" data-screen="recommendations">
+        <nav class="flow-nav">
+          <button class="ghost-button" data-action="back" type="button">返回</button>
+          <div class="steps" aria-label="阅读流程">
+            <span class="step-dot is-done"></span>
+            <span class="step-dot is-done"></span>
+            <span class="step-dot is-done"></span>
+            <span class="step-dot is-active"></span>
+            <span class="step-dot"></span>
+          </div>
+        </nav>
+        <div class="screen-content wide">
+          <div class="section-title">
+            <div>
+              <p class="kicker">04 / Generated Article</p>
+              <h2>生成文章</h2>
+            </div>
+            <p class="selection-summary" id="recommendation-caption"></p>
+          </div>
+          <div class="cards" id="article-cards"></div>
+        </div>
+      </section>
+
+      <section class="screen reader-screen" id="reader-screen" data-screen="reader">
+        <nav class="flow-nav reader-nav">
+          <button class="ghost-button" data-action="back" type="button">返回</button>
+          <div class="steps" aria-label="阅读流程">
+            <span class="step-dot is-done"></span>
+            <span class="step-dot is-done"></span>
+            <span class="step-dot is-done"></span>
+            <span class="step-dot is-done"></span>
+            <span class="step-dot is-active"></span>
+          </div>
+        </nav>
+        <article class="reader-article" id="reader-article">
+          <div class="reader-meta">
+            <div>
+              <p class="article-level" id="reader-level"></p>
+              <h2 id="reader-title"></h2>
+            </div>
+            <div class="reader-tags" id="reader-topics"></div>
+          </div>
+          <p class="article-summary" id="reader-summary"></p>
+          <div class="article-body" id="reader-body"></div>
+        </article>
+        <aside class="lookup-dock" aria-label="查词入口">
+          <button class="lookup-entry" id="lookup-entry" type="button" aria-expanded="false">
+            <span class="lookup-symbol">Aa</span>
+            <span>查词</span>
+          </button>
+          <form class="lookup-panel" id="lookup-panel" hidden>
+            <label for="lookup-input">查词</label>
+            <div class="lookup-row">
+              <input id="lookup-input" name="word" type="text" autocomplete="off" placeholder="输入单词" />
+              <button type="submit">查询</button>
+            </div>
+            <p id="lookup-feedback">输入英文单词后查询释义</p>
+            <div class="lookup-results" id="lookup-results"></div>
+          </form>
+        </aside>
+        <div class="reader-save-actions" aria-label="阅读操作">
+          <button class="save-action" id="favorite-button" type="button" aria-pressed="false">收藏</button>
+          <button class="save-action" id="read-later-button" type="button" aria-pressed="false">稍后再读</button>
+        </div>
+        <button class="finish-reading-button" id="finish-reading-button" type="button">完成阅读</button>
+      </section>
+
+      <section class="screen home-screen" id="home-screen" data-screen="home">
+        <div class="screen-content home-content">
+          <p class="kicker">Home</p>
+          <h2>主页</h2>
+          <div class="home-options" aria-label="学习主页">
+            <button class="home-option" data-home-action="history" type="button">
+              <strong>阅读历史</strong>
+              <span>查看已经读过的文章</span>
+            </button>
+            <button class="home-option" data-home-action="vocabulary" type="button">
+              <strong>生词本</strong>
+              <span>查看查过的生词</span>
+            </button>
+            <button class="home-option" data-home-action="analysis" type="button">
+              <strong>AI词汇分析</strong>
+              <span>查看生词分析</span>
+            </button>
+            <button class="home-option" data-home-action="exercise" type="button">
+              <strong>词汇练习</strong>
+              <span>抽取十个生词考核</span>
+            </button>
+            <button class="home-option primary-home-option" data-home-action="next" type="button">
+              <strong>开始阅读</strong>
+              <span>重新选择难度</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen module-screen" id="module-screen" data-screen="module">
+        <nav class="flow-nav">
+          <button class="ghost-button" id="module-back-button" type="button">返回主页</button>
+        </nav>
+        <div class="screen-content wide module-shell">
+          <div class="section-title">
+            <div>
+              <p class="kicker" id="module-kicker">Module</p>
+              <h2 id="module-title">学习模块</h2>
+            </div>
+            <p class="selection-summary" id="module-subtitle"></p>
+          </div>
+          <div class="module-content" id="module-content"></div>
+        </div>
+      </section>
+    </main>
+
+    <div class="loading-modal" id="placement-loading-modal" role="dialog" aria-modal="true" aria-labelledby="placement-loading-title" hidden>
+      <div class="loading-dialog">
+        <div class="modal-loader" aria-hidden="true">
+          <span class="loader-ring"></span>
+          <span class="loader-dot"></span>
+        </div>
+        <div>
+          <h2 id="placement-loading-title">正在生成下一题</h2>
+          <p>LLM 正在根据你的答案调整难度</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="loading-modal" id="article-generation-modal" role="dialog" aria-modal="true" aria-labelledby="article-generation-title" hidden>
+      <div class="loading-dialog article-loading-dialog">
+        <div class="modal-loader" aria-hidden="true">
+          <span class="loader-ring"></span>
+          <span class="loader-dot"></span>
+        </div>
+        <div>
+          <h2 id="article-generation-title">正在生成文章</h2>
+          <p id="article-generation-message">LLM 正在准备文章生成任务</p>
+        </div>
+        <div class="generation-progress" aria-hidden="true">
+          <span id="article-generation-progress-bar"></span>
+        </div>
+        <p class="generation-detail" id="article-generation-detail">等待后台任务启动</p>
+      </div>
+    </div>
+
+    <script src="/app.js?v=20260504-article-progress" defer></script>
+  </body>
+</html>

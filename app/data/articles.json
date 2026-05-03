@@ -1,0 +1,158 @@
+[
+  {
+    "id": "morning-routine",
+    "title": "A Small Morning Routine",
+    "level": "A1",
+    "topics": ["daily-life", "health"],
+    "summary": "A short article about simple habits at the start of the day.",
+    "reading_minutes": 2,
+    "body": [
+      "Lina wakes up at seven every morning. She opens her window and lets fresh air into her room. Then she drinks a glass of water and stretches for a few minutes.",
+      "After that, she makes a simple breakfast. She usually eats bread, fruit, and one boiled egg. While she eats, she looks at her plan for the day.",
+      "This routine is not long, but it helps Lina feel calm and ready. She says a good morning starts with a few small choices."
+    ]
+  },
+  {
+    "id": "library-card",
+    "title": "My First Library Card",
+    "level": "A1",
+    "topics": ["school", "daily-life"],
+    "summary": "A beginner-friendly story about visiting a local library for the first time.",
+    "reading_minutes": 2,
+    "body": [
+      "On Saturday, Ben went to the library with his sister. The building was quiet and bright, and many people were reading near the windows.",
+      "A librarian helped Ben make his first library card. She showed him where to find books for young readers and how to borrow them.",
+      "Ben chose a story about animals and a picture book about space. He felt proud because he could take books home by himself."
+    ]
+  },
+  {
+    "id": "train-trip",
+    "title": "A Weekend Trip by Train",
+    "level": "A2",
+    "topics": ["travel", "daily-life"],
+    "summary": "A practical travel article about a short train trip to a nearby city.",
+    "reading_minutes": 3,
+    "body": [
+      "Last month, Mei and her cousin took a train to a small city near the sea. The ride was only two hours, so they packed light bags and brought snacks for the trip.",
+      "When they arrived, they walked to a guesthouse and left their bags there. In the afternoon, they visited an old street with bookshops, cafes, and a weekend market.",
+      "The next day, they rented bicycles and rode along the coast. Mei liked the trip because it was simple, affordable, and easy to plan."
+    ]
+  },
+  {
+    "id": "after-dinner-walk",
+    "title": "Why I Walk After Dinner",
+    "level": "A2",
+    "topics": ["health", "daily-life"],
+    "summary": "A clear A2 article about how a short walk can improve daily energy.",
+    "reading_minutes": 3,
+    "body": [
+      "For a long time, I stayed at home after dinner and looked at my phone. I often felt sleepy but could not sleep well at night.",
+      "Two months ago, I started walking for fifteen minutes after dinner. At first, it felt like a small change, but soon I noticed that my body felt lighter and my mind became quieter.",
+      "Now this short walk is part of my routine. It gives me time to think, relax, and prepare for the next day."
+    ]
+  },
+  {
+    "id": "family-cooking",
+    "title": "Cooking for My Family",
+    "level": "A2",
+    "topics": ["daily-life", "culture"],
+    "summary": "An everyday article about preparing a meal and learning through repetition.",
+    "reading_minutes": 3,
+    "body": [
+      "Every Sunday evening, Jia cooks one meal for her family. She does not make anything too difficult, but she tries one new step each week.",
+      "At first, Jia followed every line in the recipe. Now she understands how to change the amount of salt, when to turn down the heat, and how to prepare vegetables faster.",
+      "Cooking has become a way for her to practice patience. Her family enjoys the meal, and Jia enjoys seeing her own progress."
+    ]
+  },
+  {
+    "id": "study-note-app",
+    "title": "How a Note App Helps Me Study",
+    "level": "B1",
+    "topics": ["technology", "school"],
+    "summary": "A B1 article about using a note-taking app to organize study materials.",
+    "reading_minutes": 4,
+    "body": [
+      "When my classes became more demanding, I stopped using paper for everything and moved most of my study notes into one app. At first, I only wanted a place to store homework deadlines, but the app soon became much more useful.",
+      "I created separate folders for each subject, added quick summaries after every lesson, and used tags to connect related ideas. This saved time because I no longer needed to search through old notebooks before a test.",
+      "The biggest benefit was clarity. My notes were easier to review, and I could see patterns between topics. The app did not make studying easy, but it made my work more organized and more focused."
+    ]
+  },
+  {
+    "id": "team-meeting",
+    "title": "A Team Meeting That Changed Our Plan",
+    "level": "B1",
+    "topics": ["work", "technology"],
+    "summary": "A workplace reading passage about adjusting plans after a useful discussion.",
+    "reading_minutes": 4,
+    "body": [
+      "Our team thought we were ready to launch a new feature, but one meeting changed that. During the discussion, the support staff explained that several users were still confused by the current design.",
+      "Instead of moving forward too quickly, we reviewed recent feedback and compared it with our original goals. That process showed us a gap between what we built and what users actually needed.",
+      "We delayed the launch by one week, simplified two screens, and rewrote the main instructions. It was not the plan we wanted at first, but it was the better decision."
+    ]
+  },
+  {
+    "id": "tea-time",
+    "title": "Why People Keep a Tea Time",
+    "level": "B1",
+    "topics": ["culture", "daily-life"],
+    "summary": "A culture-focused article about the meaning behind a repeated daily ritual.",
+    "reading_minutes": 4,
+    "body": [
+      "In many places, tea is more than a drink. It creates a short pause in the day, a reason to sit down, and a chance to talk without rushing.",
+      "Some families have tea at the same time every afternoon, while others keep the habit only on weekends. The details are different, but the social meaning is often similar: tea time marks a small shared space inside a busy schedule.",
+      "People continue this tradition not because it is efficient, but because it helps them feel connected. The ritual turns an ordinary moment into something memorable."
+    ]
+  },
+  {
+    "id": "roof-garden",
+    "title": "The City Garden on the Roof",
+    "level": "B2",
+    "topics": ["science", "health"],
+    "summary": "A B2 article about urban gardening and the environmental value of shared spaces.",
+    "reading_minutes": 5,
+    "body": [
+      "Several apartment buildings in our city have transformed unused rooftops into shared gardens. What began as a neighborhood experiment has slowly become a model for greener urban living.",
+      "These rooftop gardens do more than provide vegetables. They reduce surface heat, give residents a reason to spend time outdoors, and create stronger connections between people who might otherwise remain strangers.",
+      "Researchers studying the project found that participation was highest when the garden had both practical goals and social routines. In other words, people returned not only for the plants, but also for the sense of community."
+    ]
+  },
+  {
+    "id": "watch-data",
+    "title": "When Smart Watches Give Too Much Data",
+    "level": "B2",
+    "topics": ["technology", "health"],
+    "summary": "A higher-level article about the tension between useful health data and overload.",
+    "reading_minutes": 5,
+    "body": [
+      "Smart watches can track sleep, heart rate, daily movement, and many other signals. This information may help users notice patterns that would otherwise remain invisible.",
+      "However, more data does not always lead to better decisions. Some people become overly focused on every change in their numbers, even when those changes are small or temporary.",
+      "The real value of wearable technology depends on interpretation. Devices are most helpful when they support awareness and healthy habits instead of creating constant anxiety."
+    ]
+  },
+  {
+    "id": "quiet-work",
+    "title": "The Value of Quiet Work",
+    "level": "C1",
+    "topics": ["work", "culture"],
+    "summary": "A C1 article about attention, workplace norms, and the cost of constant interruption.",
+    "reading_minutes": 6,
+    "body": [
+      "In many offices, speed is treated as evidence of commitment. Messages arrive constantly, meetings fill the calendar, and quick replies are often praised more than careful thought.",
+      "Yet some of the most valuable work depends on uninterrupted attention. Writing a clear proposal, analyzing a difficult problem, or designing a better process requires time in which the mind can hold several ideas at once.",
+      "A healthier workplace does not reject communication; it distinguishes urgency from noise. When teams protect quiet time, they often make fewer rushed decisions and produce work that is easier for others to trust."
+    ]
+  },
+  {
+    "id": "attention-economy",
+    "title": "Attention in a Crowded Information World",
+    "level": "C2",
+    "topics": ["technology", "culture"],
+    "summary": "A C2 article about how digital systems compete for attention and shape judgment.",
+    "reading_minutes": 7,
+    "body": [
+      "Modern information systems rarely wait politely for our interest. They anticipate it, fragment it, and redirect it through signals that are designed to feel urgent even when their value is uncertain.",
+      "This does not mean technology is inherently corrosive. The problem is more subtle: tools that promise convenience can also reshape the conditions under which we notice, compare, and remember information.",
+      "To read well in such an environment is to practice a form of resistance. It requires not only comprehension, but also the discipline to decide which claims deserve attention and which merely demand it."
+    ]
+  }
+]
